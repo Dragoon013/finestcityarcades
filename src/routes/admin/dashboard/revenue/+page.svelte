@@ -222,95 +222,195 @@
 						<input type="hidden" name="location_id" value={selectedLocation} />
 						<input type="hidden" name="revenue_month" value={selectedMonth} />
 
-						<div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
-							<table class="min-w-full divide-y divide-gray-300">
-								<thead class="bg-gray-50">
-									<tr>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machine</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Date</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Revenue ($)</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">FCA</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">{machines[0]?.contact_name || 'Location'}</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Notes</th>
-									</tr>
-								</thead>
-								<tbody class="bg-white divide-y divide-gray-200">
-									{#each machines as machine}
+						<!-- Mobile Card Layout (very small screens) -->
+						<div class="block sm:hidden space-y-4">
+							{#each machines as machine}
+								<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+									<div class="mb-3">
+										<h4 class="text-sm font-medium text-gray-900">{machine.name}</h4>
+										<p class="text-xs text-gray-500">{machine.machine_type}</p>
+									</div>
+
+									<div class="grid grid-cols-1 gap-3">
+										<div>
+											<label class="block text-xs font-medium text-gray-700 mb-1">Date</label>
+											<input
+												type="date"
+												name="machine_{machine.id}_date"
+												value={machine.current_date}
+												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+											/>
+										</div>
+
+										<div>
+											<label class="block text-xs font-medium text-gray-700 mb-1">Revenue ($)</label>
+											<input
+												type="number"
+												name="machine_{machine.id}_revenue"
+												value={formValues[`machine_${machine.id}_revenue`] || machine.current_revenue}
+												step="0.01"
+												min="0"
+												on:input={(e) => handleRevenueChange(e, machine.id)}
+												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+												placeholder="0.00"
+											/>
+										</div>
+
+										<div>
+											<label class="block text-xs font-medium text-gray-700 mb-1">FCA Amount</label>
+											<input
+												type="number"
+												name="machine_{machine.id}_fca"
+												value={formValues[`machine_${machine.id}_fca`] || machine.current_fca}
+												step="0.01"
+												min="0"
+												on:input={(e) => handleSplitChange(e, machine.id, 'fca')}
+												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+												placeholder="0.00"
+											/>
+										</div>
+
+										<div>
+											<label class="block text-xs font-medium text-gray-700 mb-1">{machines[0]?.contact_name || 'Location'} Amount</label>
+											<input
+												type="number"
+												name="machine_{machine.id}_location"
+												value={formValues[`machine_${machine.id}_location`] || machine.current_location_amount}
+												step="0.01"
+												min="0"
+												on:input={(e) => handleSplitChange(e, machine.id, 'location')}
+												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+												placeholder="0.00"
+											/>
+										</div>
+
+										<div>
+											<label class="block text-xs font-medium text-gray-700 mb-1">Notes</label>
+											<input
+												type="text"
+												name="machine_{machine.id}_notes"
+												value={formValues[`machine_${machine.id}_notes`] || machine.current_notes}
+												on:input={(e) => handleInputChange(e, machine.id, 'notes')}
+												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+												placeholder="Optional notes..."
+											/>
+										</div>
+									</div>
+								</div>
+							{/each}
+
+							<!-- Mobile Totals -->
+							<div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+								<h4 class="text-sm font-medium text-gray-900 mb-2">Totals:</h4>
+								<div class="grid grid-cols-3 gap-2 text-xs">
+									<div>
+										<span class="text-gray-600">Revenue:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(totalRevenue)}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">FCA:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(totalFCAAmount)}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">{machines[0]?.contact_name || 'Location'}:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(totalLocationAmount)}</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Tablet and Desktop Table Layout -->
+						<div class="hidden sm:block overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+							<div class="overflow-x-auto">
+								<table class="min-w-full divide-y divide-gray-300">
+									<thead class="bg-gray-50">
 										<tr>
-											<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-												{machine.name}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-												{machine.machine_type}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap">
-												<input
-													type="date"
-													name="machine_{machine.id}_date"
-													value={machine.current_date}
-													class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-												/>
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap">
-												<input
-													type="number"
-													name="machine_{machine.id}_revenue"
-													value={formValues[`machine_${machine.id}_revenue`] || machine.current_revenue}
-													step="0.01"
-													min="0"
-													on:input={(e) => handleRevenueChange(e, machine.id)}
-													class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-													placeholder="0.00"
-												/>
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap">
-												<input
-													type="number"
-													name="machine_{machine.id}_fca"
-													value={formValues[`machine_${machine.id}_fca`] || machine.current_fca}
-													step="0.01"
-													min="0"
-													on:input={(e) => handleSplitChange(e, machine.id, 'fca')}
-													class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-													placeholder="0.00"
-												/>
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap">
-												<input
-													type="number"
-													name="machine_{machine.id}_location"
-													value={formValues[`machine_${machine.id}_location`] || machine.current_location_amount}
-													step="0.01"
-													min="0"
-													on:input={(e) => handleSplitChange(e, machine.id, 'location')}
-													class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-													placeholder="0.00"
-												/>
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap">
-												<input
-													type="text"
-													name="machine_{machine.id}_notes"
-													value={formValues[`machine_${machine.id}_notes`] || machine.current_notes}
-													on:input={(e) => handleInputChange(e, machine.id, 'notes')}
-													class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-													placeholder="Optional notes..."
-												/>
-											</td>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machine</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Date</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Revenue ($)</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">FCA</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">{machines[0]?.contact_name || 'Location'}</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Notes</th>
 										</tr>
-									{/each}
-								</tbody>
-								<tfoot class="bg-gray-50">
-									<tr>
-										<td colspan="3" class="px-6 py-3 text-sm font-medium text-gray-900">Totals:</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalRevenue)}</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalFCAAmount)}</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalLocationAmount)}</td>
-										<td class="px-6 py-3"></td>
-									</tr>
-								</tfoot>
-							</table>
+									</thead>
+									<tbody class="bg-white divide-y divide-gray-200">
+										{#each machines as machine}
+											<tr>
+												<td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+													{machine.name}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+													{machine.machine_type}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap">
+													<input
+														type="date"
+														name="machine_{machine.id}_date"
+														value={machine.current_date}
+														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+													/>
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap">
+													<input
+														type="number"
+														name="machine_{machine.id}_revenue"
+														value={formValues[`machine_${machine.id}_revenue`] || machine.current_revenue}
+														step="0.01"
+														min="0"
+														on:input={(e) => handleRevenueChange(e, machine.id)}
+														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+														placeholder="0.00"
+													/>
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap">
+													<input
+														type="number"
+														name="machine_{machine.id}_fca"
+														value={formValues[`machine_${machine.id}_fca`] || machine.current_fca}
+														step="0.01"
+														min="0"
+														on:input={(e) => handleSplitChange(e, machine.id, 'fca')}
+														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+														placeholder="0.00"
+													/>
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap">
+													<input
+														type="number"
+														name="machine_{machine.id}_location"
+														value={formValues[`machine_${machine.id}_location`] || machine.current_location_amount}
+														step="0.01"
+														min="0"
+														on:input={(e) => handleSplitChange(e, machine.id, 'location')}
+														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+														placeholder="0.00"
+													/>
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap">
+													<input
+														type="text"
+														name="machine_{machine.id}_notes"
+														value={formValues[`machine_${machine.id}_notes`] || machine.current_notes}
+														on:input={(e) => handleInputChange(e, machine.id, 'notes')}
+														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+														placeholder="Optional notes..."
+													/>
+												</td>
+											</tr>
+										{/each}
+									</tbody>
+									<tfoot class="bg-gray-50">
+										<tr>
+											<td colspan="3" class="px-3 py-3 text-sm font-medium text-gray-900"> Totals:</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalRevenue)}</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalFCAAmount)}</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalLocationAmount)}</td>
+											<td class="px-3 py-3"></td>
+										</tr>
+									</tfoot>
+								</table>
+							</div>
 						</div>
 
 						<div class="mt-6 flex justify-end">
@@ -345,39 +445,63 @@
 				<h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Current Month Revenue</h3>
 				
 				{#if data.currentMonthRevenue.length > 0}
-					<div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
-						<table class="min-w-full divide-y divide-gray-300">
-							<thead class="bg-gray-50">
-								<tr>
-									<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machine</th>
-									<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Location</th>
-									<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Revenue</th>
-									<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Plays</th>
-									<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Avg per Play</th>
-								</tr>
-							</thead>
-							<tbody class="bg-white divide-y divide-gray-200">
-								{#each data.currentMonthRevenue as entry}
+					<!-- Mobile Card Layout for Monthly View -->
+					<div class="block sm:hidden space-y-3">
+						{#each data.currentMonthRevenue as entry}
+							<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+								<div class="flex justify-between items-start mb-2">
+									<div>
+										<h4 class="text-sm font-medium text-gray-900">{entry.machine_name}</h4>
+										<p class="text-xs text-gray-500">{entry.location_name}</p>
+									</div>
+									<div class="text-right">
+										<div class="text-sm font-medium text-gray-900">{formatCurrency(entry.revenue_amount)}</div>
+										<div class="text-xs text-gray-500">{entry.plays_count || 0} plays</div>
+									</div>
+								</div>
+								<div class="text-xs text-gray-500">
+									Avg per Play: {entry.plays_count > 0 ? formatCurrency(entry.revenue_amount / entry.plays_count) : '-'}
+								</div>
+							</div>
+						{/each}
+					</div>
+
+					<!-- Desktop Table Layout for Monthly View -->
+					<div class="hidden sm:block overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+						<div class="overflow-x-auto">
+							<table class="min-w-full divide-y divide-gray-300">
+								<thead class="bg-gray-50">
 									<tr>
-										<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-											{entry.machine_name}
-										</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-											{entry.location_name}
-										</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-											{formatCurrency(entry.revenue_amount)}
-										</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-											{entry.plays_count || 0}
-										</td>
-										<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-											{entry.plays_count > 0 ? formatCurrency(entry.revenue_amount / entry.plays_count) : '-'}
-										</td>
+										<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machine</th>
+										<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Location</th>
+										<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Revenue</th>
+										<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Plays</th>
+										<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Avg per Play</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody class="bg-white divide-y divide-gray-200">
+									{#each data.currentMonthRevenue as entry}
+										<tr>
+											<td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+												{entry.machine_name}
+											</td>
+											<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+												{entry.location_name}
+											</td>
+											<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+												{formatCurrency(entry.revenue_amount)}
+											</td>
+											<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+												{entry.plays_count || 0}
+											</td>
+											<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+												{entry.plays_count > 0 ? formatCurrency(entry.revenue_amount / entry.plays_count) : '-'}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 				{:else}
 					<div class="text-center py-8">
@@ -451,62 +575,119 @@
 					<h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Location Performance {selectedYear}</h3>
 					
 					{#if data.locationSummary.length > 0}
-						<div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
-							<table class="min-w-full divide-y divide-gray-300">
-								<thead class="bg-gray-50">
-									<tr>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Location</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Owner</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machines</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Total Revenue</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">FCA Total</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Owner Total</th>
-										<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Avg per Machine</th>
-									</tr>
-								</thead>
-								<tbody class="bg-white divide-y divide-gray-200">
-									{#each data.locationSummary as location}
+						<!-- Mobile Card Layout for Location Performance -->
+						<div class="block sm:hidden space-y-3">
+							{#each data.locationSummary as location}
+								<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+									<div class="mb-3">
+										<h4 class="text-sm font-medium text-gray-900">{location.location_name}</h4>
+										<p class="text-xs text-gray-500">{location.contact_name || 'N/A'}</p>
+									</div>
+
+									<div class="grid grid-cols-2 gap-3 text-xs">
+										<div>
+											<span class="text-gray-600">Machines:</span>
+											<div class="font-medium text-gray-900">{location.machine_count}</div>
+										</div>
+										<div>
+											<span class="text-gray-600">Total Revenue:</span>
+											<div class="font-medium text-gray-900">{formatCurrency(location.total_revenue)}</div>
+										</div>
+										<div>
+											<span class="text-gray-600">FCA Total:</span>
+											<div class="font-medium text-gray-900">{formatCurrency(location.total_fca)}</div>
+										</div>
+										<div>
+											<span class="text-gray-600">Owner Total:</span>
+											<div class="font-medium text-gray-900">{formatCurrency(location.total_location_amount)}</div>
+										</div>
+										<div class="col-span-2">
+											<span class="text-gray-600">Avg per Machine:</span>
+											<div class="font-medium text-gray-900">{formatCurrency(location.avg_revenue)}</div>
+										</div>
+									</div>
+								</div>
+							{/each}
+
+							<!-- Mobile Totals for Location Performance -->
+							<div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+								<h4 class="text-sm font-medium text-gray-900 mb-2"> Totals:</h4>
+								<div class="grid grid-cols-2 gap-3 text-xs">
+									<div>
+										<span class="text-gray-600">Total Revenue:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_revenue || 0), 0))}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">FCA Total:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_fca || 0), 0))}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">Owner Total:</span>
+										<div class="font-medium text-gray-900">{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_location_amount || 0), 0))}</div>
+									</div>
+								</div>
+							</div>
+						</div>
+
+						<!-- Desktop Table Layout for Location Performance -->
+						<div class="hidden sm:block overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+							<div class="overflow-x-auto">
+								<table class="min-w-full divide-y divide-gray-300">
+									<thead class="bg-gray-50">
 										<tr>
-											<td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-												{location.location_name}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-												{location.contact_name || 'N/A'}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-												{location.machine_count}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-												{formatCurrency(location.total_revenue)}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-												{formatCurrency(location.total_fca)}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-												{formatCurrency(location.total_location_amount)}
-											</td>
-											<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-												{formatCurrency(location.avg_revenue)}
-											</td>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Location</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Owner</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machines</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Total Revenue</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">FCA Total</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Owner Total</th>
+											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Avg per Machine</th>
 										</tr>
-									{/each}
-								</tbody>
-								<tfoot class="bg-gray-50">
-									<tr>
-										<td colspan="3" class="px-6 py-3 text-sm font-medium text-gray-900">Totals:</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">
-											{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_revenue || 0), 0))}
-										</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">
-											{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_fca || 0), 0))}
-										</td>
-										<td class="px-6 py-3 text-sm font-medium text-gray-900">
-											{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_location_amount || 0), 0))}
-										</td>
-										<td class="px-6 py-3"></td>
-									</tr>
-								</tfoot>
-							</table>
+									</thead>
+									<tbody class="bg-white divide-y divide-gray-200">
+										{#each data.locationSummary as location}
+											<tr>
+												<td class="px-3 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+													{location.location_name}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+													{location.contact_name || 'N/A'}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+													{location.machine_count}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+													{formatCurrency(location.total_revenue)}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+													{formatCurrency(location.total_fca)}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+													{formatCurrency(location.total_location_amount)}
+												</td>
+												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+													{formatCurrency(location.avg_revenue)}
+												</td>
+											</tr>
+										{/each}
+									</tbody>
+									<tfoot class="bg-gray-50">
+										<tr>
+											<td colspan="3" class="px-3 py-3 text-sm font-medium text-gray-900"> Totals:</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">
+												{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_revenue || 0), 0))}
+											</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">
+												{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_fca || 0), 0))}
+											</td>
+											<td class="px-3 py-3 text-sm font-medium text-gray-900">
+												{formatCurrency(data.locationSummary.reduce((sum, loc) => sum + (loc.total_location_amount || 0), 0))}
+											</td>
+											<td class="px-3 py-3"></td>
+										</tr>
+									</tfoot>
+								</table>
+							</div>
 						</div>
 					{:else}
 						<p class="text-sm text-gray-500">No location performance data available.</p>

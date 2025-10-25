@@ -32,7 +32,7 @@
 		display: block;
 		justify-content: space-between;
 	}
-	
+
 	nav {
 		display: flex;
 		justify-content: center;
@@ -91,9 +91,48 @@
 		letter-spacing: 0.1em;
 		text-decoration: none;
 		transition: color 0.2s linear;
+		white-space: nowrap;
 	}
 
 	a:hover {
 		color: var(--color-theme-1);
+	}
+
+	/* Mobile responsive adjustments */
+	@media (max-width: 640px) {
+		nav a {
+			padding: 0 0.3rem;
+			font-size: 0.7rem;
+			letter-spacing: 0.05em;
+		}
+
+		svg {
+			width: 1.5em;
+			height: 2.5em;
+		}
+
+		ul {
+			height: 2.5em;
+		}
+	}
+
+	@media (max-width: 480px) {
+		nav {
+			justify-content: space-between;
+		}
+
+		nav a {
+			padding: 0 0.2rem;
+			font-size: 0.6rem;
+		}
+
+		svg {
+			width: 1em;
+			height: 2em;
+		}
+
+		ul {
+			height: 2em;
+		}
 	}
 </style>

@@ -536,68 +536,23 @@
 					<p class="text-gray-500">No machines found. Add your first machine to get started.</p>
 				</div>
 			{:else}
-				<div class="overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200">
-						<thead class="bg-gray-50">
-							<tr>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Image
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Machine
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Type
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Location
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Status
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Visibility
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Cost
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Acquired
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Sold Date
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Sale Amount
-								</th>
-								<th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Actions
-								</th>
-							</tr>
-						</thead>
-						<tbody class="bg-white divide-y divide-gray-200">
-							{#each filteredMachines as machine}
-								<tr>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<img 
-											src={machine.image_url || '/default-machine.svg'} 
-											alt={machine.name} 
-											class="h-16 w-16 object-cover rounded-lg border border-gray-300"
-										/>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<div class="text-sm font-medium text-gray-900">{machine.name}</div>
-										<div class="text-sm text-gray-500">{machine.manufacturer || 'Unknown'} {machine.year_manufactured || ''}</div>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
+				<!-- Mobile Card Layout -->
+				<div class="block lg:hidden space-y-4">
+					{#each filteredMachines as machine}
+						<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+							<div class="flex items-start space-x-3 mb-3">
+								<img
+									src={machine.image_url || '/default-machine.svg'}
+									alt={machine.name}
+									class="h-16 w-16 object-cover rounded-lg border border-gray-300 flex-shrink-0"
+								/>
+								<div class="flex-1 min-w-0">
+									<h4 class="text-sm font-medium text-gray-900 truncate">{machine.name}</h4>
+									<p class="text-xs text-gray-500 truncate">{machine.manufacturer || 'Unknown'} {machine.year_manufactured || ''}</p>
+									<div class="flex items-center space-x-2 mt-1">
 										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
 											{machine.machine_type || 'Unknown'}
 										</span>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										{machine.location_name || 'Warehouse'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
 										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
 											{machine.status === 'available' ? 'bg-green-100 text-green-800' :
 											 machine.status === 'deployed' ? 'bg-blue-100 text-blue-800' :
@@ -605,63 +560,209 @@
 											 'bg-gray-100 text-gray-800'}">
 											{machine.status}
 										</span>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
-											{machine.visible_on_site ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
-											{machine.visible_on_site ? 'Visible' : 'Hidden'}
-										</span>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										{machine.initial_cost ? `$${parseFloat(machine.initial_cost).toLocaleString()}` : '-'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-										{machine.purchase_date ? new Date(machine.purchase_date).toLocaleDateString() : '-'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-										{machine.sale_date ? new Date(machine.sale_date).toLocaleDateString() : '-'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										{machine.sale_amount ? `$${parseFloat(machine.sale_amount).toLocaleString()}` : '-'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-										<button
-											on:click={() => editMachine(machine)}
-											class="text-indigo-600 hover:text-indigo-900 mr-3"
-										>
-											Edit
-										</button>
-										<form
-											method="POST"
-											action="?/delete"
-											class="inline"
-											use:enhance={() => {
-												return async ({ result, update }) => {
-													if (result.type === 'success') {
-														await invalidateAll();
-													}
-													await update();
-												};
-											}}
-											on:submit={(e) => {
-												if (!confirm('Are you sure you want to delete this machine?')) {
-													e.preventDefault();
-												}
-											}}
-										>
-											<input type="hidden" name="id" value={machine.id} />
-											<button
-												type="submit"
-												class="text-red-600 hover:text-red-900"
-											>
-												Delete
-											</button>
-										</form>
-									</td>
+									</div>
+								</div>
+							</div>
+
+							<div class="grid grid-cols-2 gap-3 text-xs mb-3">
+								<div>
+									<span class="text-gray-600">Location:</span>
+									<div class="font-medium text-gray-900">{machine.location_name || 'Warehouse'}</div>
+								</div>
+								<div>
+									<span class="text-gray-600">Visibility:</span>
+									<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+										{machine.visible_on_site ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+										{machine.visible_on_site ? 'Visible' : 'Hidden'}
+									</span>
+								</div>
+								<div>
+									<span class="text-gray-600">Cost:</span>
+									<div class="font-medium text-gray-900">{machine.initial_cost ? `$${parseFloat(machine.initial_cost).toLocaleString()}` : '-'}</div>
+								</div>
+								<div>
+									<span class="text-gray-600">Acquired:</span>
+									<div class="font-medium text-gray-900">{machine.purchase_date ? new Date(machine.purchase_date).toLocaleDateString() : '-'}</div>
+								</div>
+								{#if machine.sale_date}
+									<div>
+										<span class="text-gray-600">Sold:</span>
+										<div class="font-medium text-gray-900">{new Date(machine.sale_date).toLocaleDateString()}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">Sale Amount:</span>
+										<div class="font-medium text-gray-900">{machine.sale_amount ? `$${parseFloat(machine.sale_amount).toLocaleString()}` : '-'}</div>
+									</div>
+								{/if}
+							</div>
+
+							<div class="flex justify-end space-x-2 pt-2 border-t border-gray-200">
+								<button
+									on:click={() => editMachine(machine)}
+									class="text-indigo-600 hover:text-indigo-900 text-sm font-medium"
+								>
+									Edit
+								</button>
+								<form
+									method="POST"
+									action="?/delete"
+									class="inline"
+									use:enhance={() => {
+										return async ({ result, update }) => {
+											if (result.type === 'success') {
+												await invalidateAll();
+											}
+											await update();
+										};
+									}}
+									on:submit={(e) => {
+										if (!confirm('Are you sure you want to delete this machine?')) {
+											e.preventDefault();
+										}
+									}}
+								>
+									<input type="hidden" name="id" value={machine.id} />
+									<button
+										type="submit"
+										class="text-red-600 hover:text-red-900 text-sm font-medium"
+									>
+										Delete
+									</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+
+				<!-- Desktop Table Layout -->
+				<div class="hidden lg:block overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+					<div class="overflow-x-auto">
+						<table class="min-w-full divide-y divide-gray-200">
+							<thead class="bg-gray-50">
+								<tr>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Image
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Machine
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Type
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Location
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Status
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Visibility
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Cost
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Acquired
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Sold Date
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Sale Amount
+									</th>
+									<th class="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Actions
+									</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody class="bg-white divide-y divide-gray-200">
+								{#each filteredMachines as machine}
+									<tr>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<img
+												src={machine.image_url || '/default-machine.svg'}
+												alt={machine.name}
+												class="h-16 w-16 object-cover rounded-lg border border-gray-300"
+											/>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<div class="text-sm font-medium text-gray-900">{machine.name}</div>
+											<div class="text-sm text-gray-500">{machine.manufacturer || 'Unknown'} {machine.year_manufactured || ''}</div>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
+												{machine.machine_type || 'Unknown'}
+											</span>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											{machine.location_name || 'Warehouse'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+												{machine.status === 'available' ? 'bg-green-100 text-green-800' :
+												 machine.status === 'deployed' ? 'bg-blue-100 text-blue-800' :
+												 machine.status === 'maintenance' ? 'bg-yellow-100 text-yellow-800' :
+												 'bg-gray-100 text-gray-800'}">
+												{machine.status}
+											</span>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+												{machine.visible_on_site ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+												{machine.visible_on_site ? 'Visible' : 'Hidden'}
+											</span>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											{machine.initial_cost ? `$${parseFloat(machine.initial_cost).toLocaleString()}` : '-'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+											{machine.purchase_date ? new Date(machine.purchase_date).toLocaleDateString() : '-'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
+											{machine.sale_date ? new Date(machine.sale_date).toLocaleDateString() : '-'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											{machine.sale_amount ? `$${parseFloat(machine.sale_amount).toLocaleString()}` : '-'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-right text-sm font-medium">
+											<button
+												on:click={() => editMachine(machine)}
+												class="text-indigo-600 hover:text-indigo-900 mr-3"
+											>
+												Edit
+											</button>
+											<form
+												method="POST"
+												action="?/delete"
+												class="inline"
+												use:enhance={() => {
+													return async ({ result, update }) => {
+														if (result.type === 'success') {
+															await invalidateAll();
+														}
+														await update();
+													};
+												}}
+												on:submit={(e) => {
+													if (!confirm('Are you sure you want to delete this machine?')) {
+														e.preventDefault();
+													}
+												}}
+											>
+												<input type="hidden" name="id" value={machine.id} />
+												<button
+													type="submit"
+													class="text-red-600 hover:text-red-900"
+												>
+													Delete
+												</button>
+											</form>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			{/if}
 		</div>

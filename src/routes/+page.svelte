@@ -58,9 +58,24 @@ p {
 
 .pinball_image {
     height: 400px;
+    width: 100%;
+    object-fit: contain;
     display: flex;
     justify-content: center;
     flex-wrap: nowrap;
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 768px) {
+    .pinball_image {
+        height: 250px;
+    }
+}
+
+@media (max-width: 480px) {
+    .pinball_image {
+        height: 200px;
+    }
 }
 
 h1 {

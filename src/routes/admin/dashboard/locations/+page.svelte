@@ -263,82 +263,162 @@
 					<p class="text-gray-500">No locations found. Add your first location to get started.</p>
 				</div>
 			{:else}
-				<div class="overflow-x-auto">
-					<table class="min-w-full divide-y divide-gray-200">
-						<thead class="bg-gray-50">
-							<tr>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Location
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Type
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Address
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Contact
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Revenue Split
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Machines
-								</th>
-								<th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Status
-								</th>
-								<th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-									Actions
-								</th>
-							</tr>
-						</thead>
-						<tbody class="bg-white divide-y divide-gray-200">
-							{#each data.locations as location}
+				<!-- Mobile Card Layout -->
+				<div class="block lg:hidden space-y-4">
+					{#each data.locations as location}
+						<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+							<div class="mb-3">
+								<h4 class="text-sm font-medium text-gray-900">{location.name}</h4>
+								<div class="flex items-center space-x-2 mt-1">
+									<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
+										{location.type || 'Unknown'}
+									</span>
+									<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+										{location.active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+										{location.active ? 'Active' : 'Inactive'}
+									</span>
+								</div>
+							</div>
+
+							<div class="grid grid-cols-1 gap-3 text-xs mb-3">
+								<div>
+									<span class="text-gray-600">Address:</span>
+									<div class="font-medium text-gray-900">{location.address || '-'}</div>
+									<div class="text-gray-500">{location.city || ''} {location.state || ''} {location.zip_code || ''}</div>
+								</div>
+								<div>
+									<span class="text-gray-600">Contact:</span>
+									<div class="font-medium text-gray-900">{location.contact_name || '-'}</div>
+									<div class="text-gray-500">{location.contact_phone || ''}</div>
+								</div>
+								<div class="grid grid-cols-2 gap-3">
+									<div>
+										<span class="text-gray-600">Revenue Split:</span>
+										<div class="font-medium text-gray-900">{location.revenue_split ? `${location.revenue_split}%` : '-'}</div>
+									</div>
+									<div>
+										<span class="text-gray-600">Machines:</span>
+										<div class="font-medium text-gray-900">{location.machine_count || 0}</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="flex justify-end space-x-2 pt-2 border-t border-gray-200">
+								<button
+									on:click={() => editLocation(location)}
+									class="text-indigo-600 hover:text-indigo-900 text-sm font-medium"
+								>
+									Edit
+								</button>
+								<form
+									method="POST"
+									action="?/delete"
+									class="inline"
+									use:enhance={() => {
+										return async ({ result, update }) => {
+											if (result.type === 'success') {
+												await invalidateAll();
+											}
+											await update();
+										};
+									}}
+									on:submit={(e) => {
+										if (!confirm('Are you sure you want to delete this location? This will also remove it from any machines assigned to it.')) {
+											e.preventDefault();
+										}
+									}}
+								>
+									<input type="hidden" name="id" value={location.id} />
+									<button
+										type="submit"
+										class="text-red-600 hover:text-red-900 text-sm font-medium"
+									>
+										Delete
+									</button>
+								</form>
+							</div>
+						</div>
+					{/each}
+				</div>
+
+				<!-- Desktop Table Layout -->
+				<div class="hidden lg:block overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+					<div class="overflow-x-auto">
+						<table class="min-w-full divide-y divide-gray-200">
+							<thead class="bg-gray-50">
 								<tr>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<div class="text-sm font-medium text-gray-900">{location.name}</div>
-										<div class="text-sm text-gray-500">{location.city || ''} {location.state || ''}</div>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-											{location.type || 'Unknown'}
-										</span>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										<div>{location.address || '-'}</div>
-										<div class="text-gray-500">{location.city || ''} {location.state || ''} {location.zip_code || ''}</div>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										<div>{location.contact_name || '-'}</div>
-										<div class="text-gray-500">{location.contact_phone || ''}</div>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										{location.revenue_split ? `${location.revenue_split}%` : '-'}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-										{location.machine_count || 0}
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap">
-										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
-											{location.active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
-											{location.active ? 'Active' : 'Inactive'}
-										</span>
-									</td>
-									<td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-										<button
-											on:click={() => editLocation(location)}
-											class="text-indigo-600 hover:text-indigo-900 mr-3"
-										>
-											Edit
-										</button>
-										<form 
-											method="POST" 
-											action="?/delete" 
-											class="inline"
-											use:enhance={() => {
-												return async ({ result, update }) => {
-													if (result.type === 'success') {
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Location
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Type
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Address
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Contact
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Revenue Split
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Machines
+									</th>
+									<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Status
+									</th>
+									<th class="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+										Actions
+									</th>
+								</tr>
+							</thead>
+							<tbody class="bg-white divide-y divide-gray-200">
+								{#each data.locations as location}
+									<tr>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<div class="text-sm font-medium text-gray-900">{location.name}</div>
+											<div class="text-sm text-gray-500">{location.city || ''} {location.state || ''}</div>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
+												{location.type || 'Unknown'}
+											</span>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											<div>{location.address || '-'}</div>
+											<div class="text-gray-500">{location.city || ''} {location.state || ''} {location.zip_code || ''}</div>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											<div>{location.contact_name || '-'}</div>
+											<div class="text-gray-500">{location.contact_phone || ''}</div>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											{location.revenue_split ? `${location.revenue_split}%` : '-'}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+											{location.machine_count || 0}
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap">
+											<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+												{location.active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+												{location.active ? 'Active' : 'Inactive'}
+											</span>
+										</td>
+										<td class="px-3 py-4 whitespace-nowrap text-right text-sm font-medium">
+											<button
+												on:click={() => editLocation(location)}
+												class="text-indigo-600 hover:text-indigo-900 mr-3"
+											>
+												Edit
+											</button>
+											<form
+												method="POST"
+												action="?/delete"
+												class="inline"
+												use:enhance={() => {
+													return async ({ result, update }) => {
+														if (result.type === 'success') {
 														await invalidateAll();
 													}
 													await update();
@@ -364,6 +444,7 @@
 						</tbody>
 					</table>
 				</div>
+			</div>
 			{/if}
 		</div>
 	</div>
