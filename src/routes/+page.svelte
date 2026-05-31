@@ -1,13 +1,12 @@
 <script>
 import Carousel from 'svelte-carousel'
-import {
-    browser
-} from '$app/environment';
-import star_wars from '$lib/images/star_wars_flyer.png';
+import { browser } from '$app/environment';
 import deadpool from '$lib/images/dp_pro_flyer.png';
 import full_house from '$lib/images/full_house_pinball.jpeg';
+import Machines from '$lib/Machines.svelte';
 
-let carousel; // for calling methods of the carousel instance
+export let data;
+let carousel;
 </script>
 
 <svelte:head>
@@ -37,6 +36,8 @@ let carousel; // for calling methods of the carousel instance
         </Carousel>
         {/if}
     </section>
+
+<Machines machines={data?.machines} duration={data?.duration} />
 
 <style>
 section {

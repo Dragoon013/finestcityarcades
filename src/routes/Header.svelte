@@ -14,9 +14,6 @@
 			<li aria-current={$page.url.pathname === '/about' ? 'page' : undefined}>
 				<a href="/about">About</a>
 			</li>
-			<li aria-current={$page.url.pathname === '/machines' ? 'page' : undefined}>
-				<a href="/machines">Machines</a>
-			</li>
 			<li aria-current={$page.url.pathname === '/contact' ? 'page' : undefined}>
 				<a href="/contact">Contact Us</a>
 		</ul>
