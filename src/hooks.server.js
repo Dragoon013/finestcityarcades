@@ -1,15 +1,26 @@
-import { sequence } from '@sveltejs/kit/hooks';
+import { redirect, error } from '@sveltejs/kit';
+import { getUserFromToken } from '$lib/auth.js';
 
-// Configure CSRF protection to allow same-origin form submissions
-export const handle = sequence(
-	async ({ event, resolve }) => {
-		// Disable CSRF protection for development
-		if (event.url.pathname.startsWith('/admin')) {
-			return resolve(event, {
-				transformPageChunk: ({ html }) => html
-			});
+const PUBLIC_ADMIN_PATHS = new Set(['/admin/login', '/admin/logout']);
+
+export async function handle({ event, resolve }) {
+	const { pathname } = event.url;
+	const isAdminRoute = pathname.startsWith('/admin') && !PUBLIC_ADMIN_PATHS.has(pathname);
+	const isProtectedApi = pathname.startsWith('/api/blob');
+
+	if (isAdminRoute || isProtectedApi) {
+		const token = event.cookies.get('auth_token');
+		const user = token ? await getUserFromToken(token) : null;
+
+		if (!user) {
+			if (isProtectedApi) {
+				throw error(401, 'Unauthorized');
+			}
+			throw redirect(302, '/admin/login');
 		}
-		
-		return resolve(event);
+
+		event.locals.user = user;
 	}
-);
+
+	return resolve(event);
+}

@@ -18,6 +18,68 @@
 	let uploadedImageUrl = null;
 	let uploading = false;
 
+	// Mobile quick-action state, keyed by machine id
+	/** @type {Record<string, boolean>} */
+	let quickSaving = {};
+	/** @type {Record<string, boolean>} */
+	let quickPhotoUploading = {};
+	/** @type {Record<string, string | null>} */
+	let quickPhotoError = {};
+
+	/**
+	 * @param {string | number} id
+	 * @param {Record<string, string>} fields
+	 */
+	async function quickUpdateMachine(id, fields) {
+		quickSaving = { ...quickSaving, [id]: true };
+		try {
+			const formData = new FormData();
+			formData.append('id', String(id));
+			for (const [key, value] of Object.entries(fields)) {
+				formData.append(key, value ?? '');
+			}
+			const response = await fetch('?/quickUpdate', { method: 'POST', body: formData });
+			if (response.ok) {
+				await invalidateAll();
+			}
+		} catch (error) {
+			console.error('Quick update failed:', error);
+		} finally {
+			quickSaving = { ...quickSaving, [id]: false };
+		}
+	}
+
+	/**
+	 * @param {Event} event
+	 * @param {any} machine
+	 */
+	async function handleQuickPhotoChange(event, machine) {
+		const target = /** @type {HTMLInputElement} */ (event.target);
+		const file = target.files?.[0];
+		if (!file) return;
+
+		quickPhotoError = { ...quickPhotoError, [machine.id]: null };
+
+		try {
+			validateImageFile(file);
+		} catch (error) {
+			quickPhotoError = { ...quickPhotoError, [machine.id]: error instanceof Error ? error.message : 'Invalid file' };
+			target.value = '';
+			return;
+		}
+
+		quickPhotoUploading = { ...quickPhotoUploading, [machine.id]: true };
+		try {
+			const url = await uploadImage(file, 'machines', machine.id);
+			await quickUpdateMachine(machine.id, { image_url: url });
+		} catch (error) {
+			quickPhotoError = { ...quickPhotoError, [machine.id]: error instanceof Error ? error.message : 'Upload failed' };
+		} finally {
+			quickPhotoUploading = { ...quickPhotoUploading, [machine.id]: false };
+			target.value = '';
+		}
+	}
+
 	// Filter and sort variables
 	let filterType = '';
 	let filterLocation = '';
@@ -235,6 +297,7 @@
 						<label for="year_manufactured" class="block text-sm font-medium text-gray-700">Year</label>
 						<input
 							type="number"
+							inputmode="numeric"
 							id="year_manufactured"
 							name="year_manufactured"
 							value={editingMachine?.year_manufactured || ''}
@@ -248,6 +311,7 @@
 						<label for="initial_cost" class="block text-sm font-medium text-gray-700">Initial Cost ($)</label>
 						<input
 							type="number"
+							inputmode="decimal"
 							id="initial_cost"
 							name="initial_cost"
 							value={editingMachine?.initial_cost || ''}
@@ -283,6 +347,7 @@
 						<label for="sale_amount" class="block text-sm font-medium text-gray-700">Sale Amount ($)</label>
 						<input
 							type="number"
+							inputmode="decimal"
 							id="sale_amount"
 							name="sale_amount"
 							value={editingMachine?.sale_amount || ''}
@@ -327,6 +392,7 @@
 						<label for="display_order" class="block text-sm font-medium text-gray-700">Display Order</label>
 						<input
 							type="number"
+							inputmode="numeric"
 							id="display_order"
 							name="display_order"
 							value={editingMachine?.display_order || 0}
@@ -541,33 +607,74 @@
 					{#each filteredMachines as machine}
 						<div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
 							<div class="flex items-start space-x-3 mb-3">
-								<img
-									src={machine.image_url || '/default-machine.svg'}
-									alt={machine.name}
-									class="h-16 w-16 object-cover rounded-lg border border-gray-300 flex-shrink-0"
-								/>
+								<div class="relative flex-shrink-0">
+									<img
+										src={machine.image_url || '/default-machine.svg'}
+										alt={machine.name}
+										class="h-16 w-16 object-cover rounded-lg border border-gray-300"
+									/>
+									<label
+										for={`quick-photo-${machine.id}`}
+										class="absolute -bottom-1 -right-1 bg-indigo-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs shadow"
+										aria-label="Replace photo"
+									>
+										{#if quickPhotoUploading[machine.id]}
+											<div class="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+										{:else}
+											📷
+										{/if}
+									</label>
+									<input
+										type="file"
+										id={`quick-photo-${machine.id}`}
+										accept="image/*"
+										capture="environment"
+										class="sr-only"
+										on:change={(e) => handleQuickPhotoChange(e, machine)}
+									/>
+								</div>
 								<div class="flex-1 min-w-0">
 									<h4 class="text-sm font-medium text-gray-900 truncate">{machine.name}</h4>
 									<p class="text-xs text-gray-500 truncate">{machine.manufacturer || 'Unknown'} {machine.year_manufactured || ''}</p>
-									<div class="flex items-center space-x-2 mt-1">
-										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
-											{machine.machine_type || 'Unknown'}
-										</span>
-										<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
-											{machine.status === 'available' ? 'bg-green-100 text-green-800' :
-											 machine.status === 'deployed' ? 'bg-blue-100 text-blue-800' :
-											 machine.status === 'maintenance' ? 'bg-yellow-100 text-yellow-800' :
-											 'bg-gray-100 text-gray-800'}">
-											{machine.status}
-										</span>
-									</div>
+									<span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800 mt-1">
+										{machine.machine_type || 'Unknown'}
+									</span>
+									{#if quickPhotoError[machine.id]}
+										<p class="text-xs text-red-600 mt-1">{quickPhotoError[machine.id]}</p>
+									{/if}
 								</div>
 							</div>
 
 							<div class="grid grid-cols-2 gap-3 text-xs mb-3">
 								<div>
-									<span class="text-gray-600">Location:</span>
-									<div class="font-medium text-gray-900">{machine.location_name || 'Warehouse'}</div>
+									<span class="text-gray-600" id={`quick-location-label-${machine.id}`}>Location:</span>
+									<select
+										aria-labelledby={`quick-location-label-${machine.id}`}
+										value={machine.current_location_id ?? ''}
+										disabled={quickSaving[machine.id]}
+										on:change={(e) => quickUpdateMachine(machine.id, { current_location_id: /** @type {HTMLSelectElement} */ (e.target).value })}
+										class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-xs py-1 disabled:opacity-50"
+									>
+										<option value="">Warehouse</option>
+										{#each data.locations as location}
+											<option value={location.id}>{location.name}</option>
+										{/each}
+									</select>
+								</div>
+								<div>
+									<span class="text-gray-600" id={`quick-status-label-${machine.id}`}>Status:</span>
+									<select
+										aria-labelledby={`quick-status-label-${machine.id}`}
+										value={machine.status}
+										disabled={quickSaving[machine.id]}
+										on:change={(e) => quickUpdateMachine(machine.id, { status: /** @type {HTMLSelectElement} */ (e.target).value })}
+										class="mt-1 block w-full rounded-md border-gray-300 shadow-sm text-xs py-1 disabled:opacity-50"
+									>
+										<option value="available">Available</option>
+										<option value="deployed">Deployed</option>
+										<option value="maintenance">Maintenance</option>
+										<option value="sold">Sold</option>
+									</select>
 								</div>
 								<div>
 									<span class="text-gray-600">Visibility:</span>
@@ -595,6 +702,9 @@
 									</div>
 								{/if}
 							</div>
+							{#if quickSaving[machine.id]}
+								<p class="text-xs text-indigo-600 mb-2">Saving…</p>
+							{/if}
 
 							<div class="flex justify-end space-x-2 pt-2 border-t border-gray-200">
 								<button

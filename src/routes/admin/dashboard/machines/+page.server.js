@@ -160,6 +160,61 @@ export const actions = {
 		}
 	},
 
+	quickUpdate: async ({ request }) => {
+		const data = await request.formData();
+		const id = data.get('id');
+
+		if (!id) {
+			return fail(400, { error: 'Machine ID is required' });
+		}
+
+		try {
+			const { rows } = await sql`
+				SELECT status, current_location_id, image_url, location_start_date FROM machines WHERE id = ${id}
+			`;
+
+			if (rows.length === 0) {
+				return fail(404, { error: 'Machine not found' });
+			}
+
+			const current = rows[0];
+
+			const status = data.has('status') ? data.get('status') : current.status;
+			const current_location_id = data.has('current_location_id')
+				? data.get('current_location_id') || null
+				: current.current_location_id;
+			const locationChanged = current.current_location_id != current_location_id;
+
+			let imageUrl = current.image_url;
+			const newImageUrl = data.get('image_url');
+			if (data.has('image_url') && newImageUrl && newImageUrl !== imageUrl) {
+				if (imageUrl) {
+					try {
+						await deleteImage(imageUrl);
+					} catch (deleteError) {
+						console.error('Error deleting old image:', deleteError);
+					}
+				}
+				imageUrl = newImageUrl;
+			}
+
+			await sql`
+				UPDATE machines SET
+					status = ${status},
+					current_location_id = ${current_location_id},
+					image_url = ${imageUrl},
+					location_start_date = ${locationChanged && current_location_id ? new Date().toISOString().split('T')[0] : current.location_start_date},
+					updated_at = CURRENT_TIMESTAMP
+				WHERE id = ${id}
+			`;
+
+			return { success: true, message: 'Machine updated' };
+		} catch (error) {
+			console.error('Error quick-updating machine:', error);
+			return fail(500, { error: 'Failed to update machine' });
+		}
+	},
+
 	delete: async ({ request }) => {
 		const data = await request.formData();
 		const id = data.get('id');

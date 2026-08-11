@@ -2,7 +2,9 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { sql } from '@vercel/postgres';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET ?? (() => {
+	throw new Error('JWT_SECRET environment variable is required');
+})();
 const SALT_ROUNDS = 12;
 
 export async function hashPassword(password) {
@@ -90,7 +92,7 @@ export async function authenticateUser(username, password) {
 
 export async function getUserFromToken(token) {
 	const decoded = verifyToken(token);
-	if (!decoded) {
+	if (!decoded || typeof decoded === 'string') {
 		return null;
 	}
 	
