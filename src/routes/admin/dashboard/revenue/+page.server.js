@@ -108,7 +108,8 @@ export const actions = {
 	addRevenue: async ({ request }) => {
 		const data = await request.formData();
 		const locationId = data.get('location_id')?.toString();
-		const revenueMonth = data.get('revenue_month')?.toString();
+		const revenueDate = data.get('revenue_date')?.toString();
+		const revenueMonth = revenueDate?.slice(0, 7);
 		const machineRevenues = [];
 
 		// Parse machine revenue data from form
@@ -118,7 +119,6 @@ export const actions = {
 				const revenue = parseFloat(value.toString()) || 0;
 				const fcaAmount = parseFloat(data.get(`machine_${machineId}_fca`)?.toString() || '0') || 0;
 				const locationAmount = parseFloat(data.get(`machine_${machineId}_location`)?.toString() || '0') || 0;
-				const revenueDate = data.get(`machine_${machineId}_date`)?.toString() || revenueMonth + '-01';
 				const notes = data.get(`machine_${machineId}_notes`)?.toString() || '';
 
 				if (revenue > 0) {
@@ -134,8 +134,8 @@ export const actions = {
 			}
 		}
 
-		if (!locationId || !revenueMonth || machineRevenues.length === 0) {
-			return fail(400, { error: 'Location, month, and at least one machine revenue entry are required' });
+		if (!locationId || !revenueDate || machineRevenues.length === 0) {
+			return fail(400, { error: 'Location, date, and at least one machine revenue entry are required' });
 		}
 
 		try {

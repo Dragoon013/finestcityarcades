@@ -3,10 +3,14 @@ import { json, error } from '@sveltejs/kit';
 
 export async function POST({ request }) {
 	try {
-		const { locationId, revenueMonth } = await request.json();
+		const { locationId, revenueDate } = await request.json();
 
 		if (!locationId) {
 			throw error(400, 'Location ID is required');
+		}
+
+		if (!revenueDate) {
+			throw error(400, 'Revenue date is required');
 		}
 
 		// Get machines at this location and location revenue split
@@ -17,38 +21,31 @@ export async function POST({ request }) {
 				m.name,
 				m.machine_type,
 				COALESCE(
-					(SELECT revenue_date FROM machine_revenue 
-					 WHERE machine_id = m.id AND location_id = ${locationId} 
-					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueMonth + '-01'}::date)
-					 ORDER BY revenue_date DESC LIMIT 1), 
-					${revenueMonth + '-01'}
-				) as current_date,
-				COALESCE(
-					(SELECT revenue_amount FROM machine_revenue 
-					 WHERE machine_id = m.id AND location_id = ${locationId} 
-					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueMonth + '-01'}::date)
-					 ORDER BY revenue_date DESC LIMIT 1), 
+					(SELECT revenue_amount FROM machine_revenue
+					 WHERE machine_id = m.id AND location_id = ${locationId}
+					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueDate}::date)
+					 ORDER BY revenue_date DESC LIMIT 1),
 					0
 				) as current_revenue,
 				COALESCE(
-					(SELECT fca_amount FROM machine_revenue 
-					 WHERE machine_id = m.id AND location_id = ${locationId} 
-					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueMonth + '-01'}::date)
-					 ORDER BY revenue_date DESC LIMIT 1), 
+					(SELECT fca_amount FROM machine_revenue
+					 WHERE machine_id = m.id AND location_id = ${locationId}
+					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueDate}::date)
+					 ORDER BY revenue_date DESC LIMIT 1),
 					0
 				) as current_fca,
 				COALESCE(
-					(SELECT location_amount FROM machine_revenue 
-					 WHERE machine_id = m.id AND location_id = ${locationId} 
-					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueMonth + '-01'}::date)
-					 ORDER BY revenue_date DESC LIMIT 1), 
+					(SELECT location_amount FROM machine_revenue
+					 WHERE machine_id = m.id AND location_id = ${locationId}
+					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueDate}::date)
+					 ORDER BY revenue_date DESC LIMIT 1),
 					0
 				) as current_location_amount,
 				COALESCE(
-					(SELECT notes FROM machine_revenue 
-					 WHERE machine_id = m.id AND location_id = ${locationId} 
-					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueMonth + '-01'}::date)
-					 ORDER BY revenue_date DESC LIMIT 1), 
+					(SELECT notes FROM machine_revenue
+					 WHERE machine_id = m.id AND location_id = ${locationId}
+					 AND DATE_TRUNC('month', revenue_date) = DATE_TRUNC('month', ${revenueDate}::date)
+					 ORDER BY revenue_date DESC LIMIT 1),
 					''
 				) as current_notes,
 				l.revenue_split,
@@ -56,15 +53,15 @@ export async function POST({ request }) {
 			FROM machines m
 			JOIN locations l ON m.current_location_id = l.id
 			WHERE m.current_location_id = ${locationId}
-				AND (m.sale_date IS NULL OR m.sale_date >= ${revenueMonth + '-01'}::date)
+				AND (m.sale_date IS NULL OR m.sale_date >= DATE_TRUNC('month', ${revenueDate}::date))
 			ORDER BY m.name
 		`;
 
 		console.log(`Found ${machines.length} machines for location ${locationId}`);
-		
+
 		return json({
 			locationId,
-			month: revenueMonth,
+			date: revenueDate,
 			machineCount: machines.length,
 			machines
 		});

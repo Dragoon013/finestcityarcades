@@ -7,17 +7,17 @@
 	export let form;
 
 	let selectedLocation = '';
-	let selectedMonth = data.currentMonth;
 	let selectedYear = data.selectedYear || new Date().getFullYear();
+	let selectedDate = new Date().toISOString().split('T')[0];
 	let machines = [];
 	let loading = false;
 	let activeTab = 'entry'; // 'entry', 'monthly', 'yearly'
 
-	// Load machines when location or month changes
+	// Load machines when location or date changes; the month is derived server-side from the date
 	async function loadMachines() {
-		if (!selectedLocation || !selectedMonth) {
+		if (!selectedLocation || !selectedDate) {
 			machines = [];
-			formValues = {}; // Clear form values when no location/month selected
+			formValues = {}; // Clear form values when no location/date selected
 			return;
 		}
 
@@ -30,7 +30,7 @@
 				},
 				body: JSON.stringify({
 					locationId: selectedLocation,
-					revenueMonth: selectedMonth
+					revenueDate: selectedDate
 				})
 			});
 
@@ -184,7 +184,7 @@
 			<div class="px-4 py-5 sm:p-6">
 				<h3 class="text-lg leading-6 font-medium text-gray-900 mb-4">Enter Revenue Data</h3>
 				
-				<!-- Location and Month Selection -->
+				<!-- Location and Date Selection -->
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
 					<div>
 						<label for="location" class="block text-sm font-medium text-gray-700">Location</label>
@@ -201,11 +201,13 @@
 						</select>
 					</div>
 					<div>
-						<label for="month" class="block text-sm font-medium text-gray-700">Month</label>
+						<label for="entry_date" class="block text-sm font-medium text-gray-700">Date</label>
 						<input
-							type="month"
-							id="month"
-							bind:value={selectedMonth}
+							type="date"
+							id="entry_date"
+							name="revenue_date"
+							form="revenue-entry-form"
+							bind:value={selectedDate}
 							on:change={loadMachines}
 							class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-white text-gray-900"
 						/>
@@ -218,9 +220,8 @@
 						<span class="ml-2 text-sm text-gray-600">Loading machines...</span>
 					</div>
 				{:else if machines.length > 0}
-					<form method="POST" action="?/addRevenue" use:enhance>
+					<form id="revenue-entry-form" method="POST" action="?/addRevenue" use:enhance>
 						<input type="hidden" name="location_id" value={selectedLocation} />
-						<input type="hidden" name="revenue_month" value={selectedMonth} />
 
 						<!-- Mobile Card Layout (very small screens) -->
 						<div class="block sm:hidden space-y-4">
@@ -232,16 +233,6 @@
 									</div>
 
 									<div class="grid grid-cols-1 gap-3">
-										<div>
-											<label class="block text-xs font-medium text-gray-700 mb-1">Date</label>
-											<input
-												type="date"
-												name="machine_{machine.id}_date"
-												value={machine.current_date}
-												class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
-											/>
-										</div>
-
 										<div>
 											<label class="block text-xs font-medium text-gray-700 mb-1">Revenue ($)</label>
 											<input
@@ -327,7 +318,6 @@
 										<tr>
 											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Machine</th>
 											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
-											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Date</th>
 											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Revenue ($)</th>
 											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">FCA</th>
 											<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">{machines[0]?.contact_name || 'Location'}</th>
@@ -342,14 +332,6 @@
 												</td>
 												<td class="px-3 py-4 whitespace-nowrap text-sm text-gray-500">
 													{machine.machine_type}
-												</td>
-												<td class="px-3 py-4 whitespace-nowrap">
-													<input
-														type="date"
-														name="machine_{machine.id}_date"
-														value={machine.current_date}
-														class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-													/>
 												</td>
 												<td class="px-3 py-4 whitespace-nowrap">
 													<input
@@ -402,7 +384,7 @@
 									</tbody>
 									<tfoot class="bg-gray-50">
 										<tr>
-											<td colspan="3" class="px-3 py-3 text-sm font-medium text-gray-900"> Totals:</td>
+											<td colspan="2" class="px-3 py-3 text-sm font-medium text-gray-900"> Totals:</td>
 											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalRevenue)}</td>
 											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalFCAAmount)}</td>
 											<td class="px-3 py-3 text-sm font-medium text-gray-900">{formatCurrency(totalLocationAmount)}</td>
@@ -422,7 +404,7 @@
 							</button>
 						</div>
 					</form>
-				{:else if selectedLocation && selectedMonth}
+				{:else if selectedLocation && selectedDate}
 					<div class="text-center py-8">
 						<svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -432,7 +414,7 @@
 					</div>
 				{:else}
 					<div class="text-center py-8">
-						<p class="text-sm text-gray-500">Select a location and month to begin entering revenue data.</p>
+						<p class="text-sm text-gray-500">Select a location and date to begin entering revenue data.</p>
 					</div>
 				{/if}
 			</div>
